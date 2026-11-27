@@ -1,0 +1,22 @@
+# GL Audit Check Runner (level-2 LangGraph agent) — Python 3.10 - 3.13
+
+# Graph
+langgraph>=0.3.0
+langchain-core>=0.3.0
+langchain-openai>=0.2.0          # Investigator on Azure OpenAI / OpenAI (GPT-4o)
+
+# Oracle EBS + RAC_GL_AUDIT_* tables (GLAUDIT_RO and GLAUDIT_WRITER pools)
+oracledb>=2.0.0
+
+# OCI Generative AI (Grok on Oracle Cloud) as the Investigator's model (LLM_PROVIDER=oci)
+oci>=2.140.0
+
+# API server + Run now app
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+openpyxl>=3.1.0                  # Excel download of exceptions
+
+# Validation, settings, SQL parsing (query guard; Oracle -> SQLite for the demo)
+pydantic>=2.0.0
+python-dotenv>=1.0.0
+sqlglot>=23.0.0

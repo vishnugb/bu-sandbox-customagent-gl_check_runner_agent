@@ -1,0 +1,49 @@
+{
+  "use_case": "GL_CHECK_RUNNER",
+  "agent": "gl_check_runner_agent",
+  "level": 2,
+  "called_by": ["GL Audit assistant (level 1)", "scheduler", "Run now button"],
+  "input": {
+    "ledger_id": "number, GL_LEDGERS.LEDGER_ID",
+    "period_name": "text, e.g. OCT-26",
+    "trigger_type": "SCHEDULE | EVENT | RUN_NOW | ASSISTANT",
+    "started_by": "user or scheduler",
+    "check_codes": "optional list of ACTIVE check codes"
+  },
+  "output": "one RAC_GL_AUDIT_RUNS row + exceptions, evidence, signal results and AI answers linked to it",
+  "logins": {
+    "read": "GLAUDIT_RO  (EBS tables, RAC_GL_AUDIT_* setup tables, run history)",
+    "write": "GLAUDIT_WRITER (RAC_GL_AUDIT_* run tables; plain Python nodes only, never the AI step)"
+  },
+  "schema": "none: unqualified names resolved through CURRENT_SCHEMA (ORACLE_CURRENT_SCHEMA, default APPS); optional AUDIT_SCHEMA prefix",
+  "setup_tables_read": [
+    "RAC_GL_AUDIT_CHECKS", "RAC_GL_AUDIT_CHECK_SCOPE", "RAC_GL_AUDIT_CHECK_TYPES", "RAC_GL_AUDIT_TYPE_VARIANTS",
+    "RAC_GL_AUDIT_TYPE_SETTINGS", "RAC_GL_AUDIT_SHAPES", "RAC_GL_AUDIT_FAMILIES", "RAC_GL_AUDIT_TYPE_EVIDENCE",
+    "RAC_GL_AUDIT_EVIDENCE_QUERIES", "RAC_GL_AUDIT_EVIDENCE_VARIANTS", "RAC_GL_AUDIT_SHAPE_SIGNALS",
+    "RAC_GL_AUDIT_SIGNALS", "RAC_GL_AUDIT_SIGNAL_EVIDENCE", "RAC_GL_AUDIT_CAUSES", "RAC_GL_AUDIT_FIX_TYPES",
+    "RAC_GL_AUDIT_PARAMETERS", "RAC_GL_AUDIT_APPROVED_OBJECTS"
+  ],
+  "setup_tables_not_read_at_run_time": {
+    "RAC_GL_AUDIT_SEGMENT_MAP": "the stored SQL already uses the right SEGMENTn columns",
+    "RAC_GL_AUDIT_SHAPE_EVIDENCE": "template for new check types; the evidence list comes from TYPE_EVIDENCE",
+    "RAC_GL_AUDIT_TYPE_TESTS": "used by the Check Builder's automatic tests"
+  },
+  "run_tables_written": {
+    "RAC_GL_AUDIT_RUNS": "start (RUNNING) and end (COMPLETE, PARTIAL or FAILED); CONFIG_SNAPSHOT_JSON",
+    "RAC_GL_AUDIT_EXCEPTIONS": "run_check: NEW / OPEN / CLEARED, ROW_JSON, FIRST_SEEN_RUN_ID",
+    "RAC_GL_AUDIT_EVIDENCE": "gather_evidence (ORIGIN = STANDARD), investigate (ORIGIN = EXTRA)",
+    "RAC_GL_AUDIT_SIGNAL_RESULTS": "compute_signals",
+    "RAC_GL_AUDIT_AI_ANSWERS": "verify_claims: one row per attempt (1, or 2 after a claims retry)",
+    "RAC_GL_AUDIT_AUDIT_LOG": "RUN_START, QUERY, GUARD_REJECT, CHECK_FAILED, WARNING, AI_ANSWER, RUN_END"
+  },
+  "not_written": ["RAC_GL_AUDIT_REGISTER", "RAC_GL_AUDIT_JOURNALS", "RAC_GL_AUDIT_JOURNAL_LINES"],
+  "bind_variables": {
+    "run": ["p_ledger_id", "p_ledger_currency", "p_period", "p_period_start", "p_period_end", "p_period_num",
+            "p_prior_period", "p_next_period", "p_next_period_start", "p_window_days"],
+    "check": ["p_check_code", "p_tolerance", "p_compare_period", "p_aged_period", "s_* from SETTINGS_JSON"],
+    "exception": ["p_ccid", "p_je_header_id", "p_group_value", "p_item_id", "p_account", "p_company"]
+  },
+  "exception_key": "SHAPES.KEY_COLUMNS joined with '-', without the measure columns exception_amount, subledger_total, gl_total, status, item_date; '#R<n>' appended for checks with a rules list",
+  "claim_kinds": ["AMOUNT", "FIELD", "TOTAL", "COUNT", "SIGNAL"],
+  "ai_model_parameter": "RAC_GL_AUDIT_PARAMETERS.AI_MODEL (sample GPT-4o)"
+}
